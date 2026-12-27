@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import PersonalDetailsForm from '../components/PersonalDetailsForm';
 import JobDescriptionForm from '../components/JobDescriptionForm';
 import ResumePreview from '../components/ResumePreview';
@@ -39,19 +39,37 @@ const PRESETS = {
   },
 };
 
+const EMPTY_DETAILS = {
+  name: '',
+  email: '',
+  phone: '',
+  location: '',
+  linkedin: '',
+  experience: '',
+  education: '',
+  skills: '',
+  projects: '',
+};
+
 const ResumeBuilder = () => {
-  const [personalDetails, setPersonalDetails] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    location: '',
-    linkedin: '',
-    experience: '',
-    education: '',
-    skills: '',
-    projects: '',
+  const [personalDetails, setPersonalDetails] = useState(() => {
+    try {
+      const saved = localStorage.getItem('resullme_personal');
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return EMPTY_DETAILS;
   });
-  const [jobDescription, setJobDescription] = useState('');
+  const [jobDescription, setJobDescription] = useState(
+    () => localStorage.getItem('resullme_jd') || ''
+  );
+
+  useEffect(() => {
+    localStorage.setItem('resullme_personal', JSON.stringify(personalDetails));
+  }, [personalDetails]);
+
+  useEffect(() => {
+    localStorage.setItem('resullme_jd', jobDescription);
+  }, [jobDescription]);
   const [templateStyle, setTemplateStyle] = useState('Modern Executive');
   const [geminiKey, setGeminiKey] = useState('');
   const [resumeData, setResumeData] = useState(null);
@@ -115,6 +133,18 @@ const ResumeBuilder = () => {
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setPersonalDetails(EMPTY_DETAILS);
+                setJobDescription('');
+                setResumeData(null);
+                setError('');
+              }}
+              className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10 transition"
+            >
+              Clear
+            </button>
           </div>
         </header>
 
