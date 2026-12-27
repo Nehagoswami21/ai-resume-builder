@@ -122,37 +122,58 @@ const parseExperience = (text = '') => {
         description: bullets.length ? bullets : [`Delivered measurable outcomes as ${title} at ${company}.`],
       };
     }
+
+    const bulletIdx = lines.findIndex((l) => /^[-•*]/.test(l));
+    const headerLines = bulletIdx === -1 ? lines.slice(0, 2) : lines.slice(0, bulletIdx);
+    const bodyLines = (bulletIdx === -1 ? lines.slice(2) : lines.slice(bulletIdx))
+      .map((l) => l.replace(/^[-•*]\s*/, '').trim())
+      .filter(Boolean);
+
+    let title = headerLines[0] || 'Experience';
+    let company = '';
+    let duration = '';
+    if (headerLines.length >= 2 && !/^[-•*]/.test(headerLines[1])) {
+      company = headerLines[0];
+      title = headerLines[1];
+    }
+    const dateMatch = company.match(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\s*[–-]\s*(?:Present|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})|\d{4}\s*[–-]\s*(?:Present|\d{4}))$/i);
+    if (dateMatch) {
+      duration = dateMatch[1].trim();
+      company = company.slice(0, dateMatch.index).trim();
+    }
+
     return {
-      title: first.length > 60 ? `${first.slice(0, 57)}...` : first,
-      company: '',
-      duration: '',
-      description: lines.length > 1
-        ? lines.slice(1).map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean)
-        : [first],
+      title: title.length > 70 ? `${title.slice(0, 67)}...` : title,
+      company,
+      duration,
+      description: bodyLines.length ? bodyLines : [first],
     };
   });
 };
 
-const parseEducation = (text = '') =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const parts = line.split('|').map((p) => p.trim());
-      return {
-        degree: parts[0] || line,
-        institution: parts[1] || '',
-        year: parts[2] || '',
-      };
-    });
+const parseSkills = (text = '') => {
+  const results = [];
+  const seen = new Set();
+  for (const line of text.split('\n')) {
+    const cleanedLine = line.replace(/^[A-Za-z &/]+:\s*/, '').trim();
+    for (const part of cleanedLine.split(/[,;]+/)) {
+      const skill = part.trim();
+      if (skill && !seen.has(skill.toLowerCase())) {
+        seen.add(skill.toLowerCase());
+        results.push(skill);
+      }
+    }
+  }
+  return results;
+};
 
-const parseProjects = (text = '', fallbackSkills = []) =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
+const parseProjects = (text = '', fallbackSkills = []) => {
+  const rawLines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!rawLines.length) return [];
+
+  // If pipe-delimited single-line format is used without bullet lines
+  if (rawLines.every((l) => l.includes('|')) && !rawLines.some((l) => /^[-•*]/.test(l))) {
+    return rawLines.map((line) => {
       const [name = line, description = `Built and delivered ${line}.`, techRaw = ''] = line
         .split('|')
         .map((p) => p.trim());
@@ -161,6 +182,46 @@ const parseProjects = (text = '', fallbackSkills = []) =>
         : fallbackSkills.slice(0, 3);
       return { name, description, technologies };
     });
+  }
+
+  // Group multi-line / numbered + bulleted real-resume project blocks cleanly
+  const projects = [];
+  let current = null;
+  for (const line of rawLines) {
+    const isBullet = /^[-•*]/.test(line);
+    if (!isBullet) {
+      if (current) projects.push(current);
+      if (line.includes('|')) {
+        const [name, desc, techRaw = ''] = line.split('|').map((p) => p.trim());
+        const techs = techRaw
+          ? techRaw.split(/[,/]/).map((t) => t.trim()).filter(Boolean)
+          : [];
+        current = { name, bullets: desc ? [desc] : [], technologies: techs };
+      } else {
+        current = { name: line.replace(/^\d+\.\s*/, ''), bullets: [], technologies: [] };
+      }
+    } else if (current) {
+      current.bullets.push(line.replace(/^[-•*]\s*/, '').trim());
+    }
+  }
+  if (current) projects.push(current);
+
+  return projects.map((p) => {
+    const combinedText = `${p.name} ${p.bullets.join(' ')}`;
+    const autoTechs = KNOWN_TERMS.filter((t) => containsTerm(combinedText, t)).slice(0, 6);
+    return {
+      name: p.name,
+      description: p.bullets.join(' ') || `Built and delivered ${p.name}.`,
+      technologies: p.technologies.length ? p.technologies : (autoTechs.length ? autoTechs : fallbackSkills.slice(0, 3)),
+    };
+  });
+};
+
+const parseCertifications = (text = '') =>
+  text
+    .split('\n')
+    .map((l) => l.replace(/^[-•*]\s*/, '').replace(/\s+VIEW$/i, '').trim())
+    .filter(Boolean);
 
 export const analyzeAts = (jobDescription, resumeData, personalDetails) => {
   const jdKeywords = extractKeywords(jobDescription, 14);
@@ -168,10 +229,12 @@ export const analyzeAts = (jobDescription, resumeData, personalDetails) => {
     ...(resumeData.skills || []),
     ...(resumeData.experience || []).flatMap((e) => [e.title, e.company, ...(e.description || [])]),
     ...(resumeData.projects || []).flatMap((p) => [p.name, p.description, ...(p.technologies || [])]),
+    ...(resumeData.certifications || []),
     personalDetails.skills,
     personalDetails.experience,
     personalDetails.projects,
     personalDetails.education,
+    personalDetails.certifications,
   ].join(' ');
 
   const matched = jdKeywords.filter((k) => containsTerm(corpus, k));
@@ -217,6 +280,10 @@ export const buildLatexSource = (resumeData, personalDetails) => {
     )
     .join('\n\n');
 
+  const certSection = (resumeData.certifications || [])
+    .map((c) => `  \\item ${tex(c)}`)
+    .join('\n');
+
   return `\\documentclass[11pt,a4paper]{article}
 \\usepackage[margin=0.65in]{geometry}
 \\usepackage{enumitem}
@@ -234,6 +301,7 @@ ${(resumeData.skills || []).map(tex).join(' $\\bullet$ ')}
 ${expSection}
 ${eduSection ? `\\section*{Education}\n${eduSection}` : ''}
 ${projSection ? `\\section*{Projects}\n${projSection}` : ''}
+${certSection ? `\\section*{Certifications \\& Achievements}\n\\begin{itemize}\n${certSection}\n\\end{itemize}` : ''}
 \\end{document}
 `;
 };
@@ -278,14 +346,12 @@ class ApiService {
     }
 
     const jdKeywords = extractKeywords(jobDescription, 12);
-    const rawSkills = (personalDetails.skills || '')
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const rawSkills = parseSkills(personalDetails.skills || '');
     const skills = rawSkills.length ? rawSkills : ['Communication', 'Problem Solving'];
     const experience = parseExperience(personalDetails.experience);
     const education = parseEducation(personalDetails.education);
     const projects = parseProjects(personalDetails.projects, skills);
+    const certifications = parseCertifications(personalDetails.certifications || '');
 
     const targetRole = extractTargetRole(jobDescription, experience[0]?.title || 'Candidate');
     const matchedCore = jdKeywords.filter((k) =>
@@ -299,10 +365,11 @@ class ApiService {
 
     const generated = {
       summary,
-      skills: skills.slice(0, 14),
+      skills: skills.slice(0, 22),
       experience,
       education,
       projects,
+      certifications,
     };
 
     return {

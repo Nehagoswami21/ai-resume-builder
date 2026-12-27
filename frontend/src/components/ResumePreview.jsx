@@ -245,7 +245,7 @@ const ResumePreview = ({
             )}
 
             {resumeData.education?.length > 0 && (
-              <section>
+              <section className={resumeData.certifications?.length > 0 ? 'mb-4' : ''}>
                 <h2 className={`text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 ${accentText}`}>
                   Education
                 </h2>
@@ -264,6 +264,19 @@ const ResumePreview = ({
                     </div>
                   ))}
                 </div>
+              </section>
+            )}
+
+            {resumeData.certifications?.length > 0 && (
+              <section>
+                <h2 className={`text-xs font-bold uppercase tracking-wider border-b pb-1 mb-2 ${accentText}`}>
+                  Certifications &amp; Achievements
+                </h2>
+                <ul className="list-disc list-inside text-xs text-slate-700 space-y-0.5">
+                  {resumeData.certifications.map((cert, idx) => (
+                    <li key={idx}>{cert}</li>
+                  ))}
+                </ul>
               </section>
             )}
           </div>

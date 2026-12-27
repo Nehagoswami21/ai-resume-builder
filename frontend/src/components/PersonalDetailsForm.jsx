@@ -117,6 +117,17 @@ const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
           />
         </div>
       </div>
+
+      <div>
+        <label className={labelCls}>Certifications &amp; Achievements</label>
+        <textarea
+          value={personalDetails.certifications || ''}
+          onChange={(e) => handleChange('certifications', e.target.value)}
+          rows={2}
+          className={inputCls}
+          placeholder="AZ-900, AI-900, Solved 200+ LeetCode problems..."
+        />
+      </div>
     </div>
   );
 };

@@ -49,6 +49,7 @@ const EMPTY_DETAILS = {
   education: '',
   skills: '',
   projects: '',
+  certifications: '',
 };
 
 const ResumeBuilder = () => {
