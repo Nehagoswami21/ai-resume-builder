@@ -165,8 +165,9 @@ const parseProjects = (text = '', fallbackSkills = []) =>
 export const analyzeAts = (jobDescription, resumeData, personalDetails) => {
   const jdKeywords = extractKeywords(jobDescription, 14);
   const corpus = [
-    resumeData.summary,
     ...(resumeData.skills || []),
+    ...(resumeData.experience || []).flatMap((e) => [e.title, e.company, ...(e.description || [])]),
+    ...(resumeData.projects || []).flatMap((p) => [p.name, p.description, ...(p.technologies || [])]),
     personalDetails.skills,
     personalDetails.experience,
     personalDetails.projects,
@@ -291,11 +292,10 @@ class ApiService {
       containsTerm(`${skills.join(' ')} ${personalDetails.experience || ''} ${personalDetails.projects || ''}`, k)
     );
     const focus = (matchedCore.length ? matchedCore.slice(0, 4) : skills.slice(0, 4)).join(', ');
-    const targetGapHint = jdKeywords.filter((k) => !matchedCore.includes(k)).slice(0, 3).join(', ');
 
     const summary = matchedCore.length
       ? `Results-oriented candidate targeting ${targetRole}, bringing verified experience in ${focus}. Proven track record delivering scalable outcomes aligned with core role requirements.`
-      : `Adaptable professional targeting ${targetRole} with background in ${focus}. Looking to apply structured execution and domain strengths toward key role objectives${targetGapHint ? ` (${targetGapHint})` : ''}.`;
+      : `Adaptable professional transitioning strengths in ${focus} toward ${targetRole} responsibilities, focused on structured execution and measurable delivery.`;
 
     const generated = {
       summary,
