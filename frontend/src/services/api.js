@@ -167,6 +167,20 @@ const parseSkills = (text = '') => {
   return results;
 };
 
+const parseEducation = (text = '') =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split('|').map((p) => p.trim());
+      return {
+        degree: parts[0] || line,
+        institution: parts[1] || '',
+        year: parts[2] || '',
+      };
+    });
+
 const parseProjects = (text = '', fallbackSkills = []) => {
   const rawLines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   if (!rawLines.length) return [];
