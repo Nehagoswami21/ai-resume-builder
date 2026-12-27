@@ -14,22 +14,30 @@ const ResumePreview = ({ resumeData, personalDetails, onDownload, isDownloading 
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-md">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
         <h2 className="text-xl font-bold text-gray-800">Resume Preview</h2>
-        <button
-          onClick={onDownload}
-          disabled={isDownloading}
-          className={`px-4 py-2 rounded-md font-medium text-white transition-colors ${
-            isDownloading
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500'
-          }`}
-        >
-          {isDownloading ? 'Generating PDF...' : '📥 Download PDF'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => window.print()}
+            className="px-3 py-2 rounded-md font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors text-sm"
+          >
+            🖨️ Print
+          </button>
+          <button
+            onClick={onDownload}
+            disabled={isDownloading}
+            className={`px-4 py-2 rounded-md font-medium text-white transition-colors text-sm ${
+              isDownloading
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500'
+            }`}
+          >
+            {isDownloading ? 'Generating PDF...' : '📥 Download PDF'}
+          </button>
+        </div>
       </div>
 
-      <div className="border border-gray-200 rounded-lg p-6 bg-gray-50 max-h-96 overflow-y-auto">
+      <div className="border border-gray-200 rounded-lg p-4 sm:p-6 bg-gray-50 max-h-[70vh] overflow-y-auto">
         <div className="resume-preview font-serif text-sm leading-relaxed">
           {/* Header */}
           <div className="text-center mb-6">

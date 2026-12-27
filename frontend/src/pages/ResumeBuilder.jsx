@@ -1,23 +1,37 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import PersonalDetailsForm from '../components/PersonalDetailsForm';
 import JobDescriptionForm from '../components/JobDescriptionForm';
 import ResumePreview from '../components/ResumePreview';
 import ApiService from '../services/api';
 
 const ResumeBuilder = () => {
-  const [personalDetails, setPersonalDetails] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    location: '',
-    linkedin: '',
-    experience: '',
-    education: '',
-    skills: '',
-    projects: ''
+  const [personalDetails, setPersonalDetails] = useState(() => {
+    try {
+      const saved = localStorage.getItem('resullme_personal');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      name: '',
+      email: '',
+      phone: '',
+      location: '',
+      linkedin: '',
+      experience: '',
+      education: '',
+      skills: '',
+      projects: ''
+    };
   });
 
-  const [jobDescription, setJobDescription] = useState('');
+  const [jobDescription, setJobDescription] = useState(() => localStorage.getItem('resullme_jd') || '');
+
+  useEffect(() => {
+    localStorage.setItem('resullme_personal', JSON.stringify(personalDetails));
+  }, [personalDetails]);
+
+  useEffect(() => {
+    localStorage.setItem('resullme_jd', jobDescription);
+  }, [jobDescription]);
   const [resumeData, setResumeData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -67,7 +81,7 @@ const ResumeBuilder = () => {
       {/* Header */}
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
             📄 ResuLLMe - AI Resume Builder
           </h1>
           <p className="text-gray-600 mt-1">Generate ATS-optimized resumes using AI</p>
