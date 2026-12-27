@@ -41,50 +41,81 @@ const ResumePreview = ({
       : 'text-blue-800 border-blue-800';
   const latexCode = buildLatexSource(resumeData, personalDetails);
 
+  const handlePrintPdf = () => {
+    if (viewMode !== 'preview') {
+      setViewMode('preview');
+      setTimeout(() => window.print(), 60);
+      return;
+    }
+    window.print();
+  };
+
   return (
     <div className="space-y-4">
-      {/* ATS Match Scorecard */}
-      <div className="spatial-glass rounded-2xl p-4 no-print">
-        <div className="flex items-center justify-between gap-2 mb-2">
+      {/* JD Keyword Match & Missing Skills Scorecard */}
+      <div className="spatial-glass rounded-2xl p-4 no-print space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="text-xs font-bold text-white">ATS Match Score</span>
-            <span className="ml-2 text-[11px] text-slate-400">({ats.source || 'ATS Engine'})</span>
+            <h3 className="text-xs font-bold text-white">JD Keyword Match &amp; Missing Skills</h3>
+            <p className="text-[11px] text-slate-400">{ats.source || 'ATS Engine'}</p>
           </div>
           <span className="text-xl font-extrabold text-sky-300">{ats.score}%</span>
         </div>
-        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden mb-3">
+
+        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
           <div
             className="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-emerald-400"
             style={{ width: `${ats.score}%` }}
           />
         </div>
-        {ats.note && (
-          <p className="text-[11px] text-amber-300 mb-2">{ats.note}</p>
-        )}
-        {ats.matched_keywords?.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {ats.matched_keywords.map((kw) => (
-              <span
-                key={kw}
-                className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300"
-              >
-                ✓ {kw}
-              </span>
-            ))}
+
+        <div className="space-y-2">
+          <div>
+            <p className="text-[11px] font-semibold text-emerald-300 mb-1">
+              Matched in Resume ({ats.matched_keywords?.length || 0})
+            </p>
+            {ats.matched_keywords?.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {ats.matched_keywords.map((kw) => (
+                  <span
+                    key={kw}
+                    className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300"
+                  >
+                    ✓ {kw}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400">No direct JD keyword matches yet.</p>
+            )}
           </div>
-        )}
-        {ats.missing_keywords?.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {ats.missing_keywords.map((kw) => (
-              <span
-                key={kw}
-                className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300"
-              >
-                + {kw}
-              </span>
-            ))}
+
+          <div>
+            <p className="text-[11px] font-semibold text-amber-300 mb-1">
+              Missing JD Keywords to Add ({ats.missing_keywords?.length || 0})
+            </p>
+            {ats.missing_keywords?.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {ats.missing_keywords.map((kw) => (
+                  <span
+                    key={kw}
+                    className="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-300"
+                  >
+                    + {kw}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-emerald-300">Great coverage—no major missing JD terms detected.</p>
+            )}
           </div>
-        )}
+
+          {ats.missing_keywords?.length > 0 && (
+            <p className="text-[11px] text-slate-400 pt-1 border-t border-white/10">
+              Tip: Weave genuine missing keywords above into Technical Skills or Experience bullets to raise your ATS ranking.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Output Controls & Sheet */}
@@ -117,7 +148,7 @@ const ResumePreview = ({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePrintPdf}
               className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-3.5 py-1.5 text-xs font-semibold text-white border border-white/25 shadow-[0_4px_16px_-2px_rgba(16,185,129,0.5)]"
             >
               Save / Print PDF

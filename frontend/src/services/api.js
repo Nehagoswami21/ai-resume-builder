@@ -167,19 +167,40 @@ const parseSkills = (text = '') => {
   return results;
 };
 
-const parseEducation = (text = '') =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const parts = line.split('|').map((p) => p.trim());
-      return {
-        degree: parts[0] || line,
-        institution: parts[1] || '',
-        year: parts[2] || '',
-      };
-    });
+const parseEducation = (text = '') => {
+  const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);
+  if (!blocks.length) return [];
+
+  const items = [];
+  for (const block of blocks) {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.every((l) => l.includes('|'))) {
+      for (const line of lines) {
+        const parts = line.split('|').map((p) => p.trim());
+        items.push({
+          degree: parts[0] || line,
+          institution: parts[1] || '',
+          year: parts[2] || '',
+        });
+      }
+    } else if (lines.length === 2) {
+      let institution = lines[0];
+      let degree = lines[1];
+      let year = '';
+      const yr = degree.match(/\b(\d{4}\s*[–-]\s*(?:Present|\d{4})|\d{4})$/i);
+      if (yr) {
+        year = yr[1].trim();
+        degree = degree.slice(0, yr.index).trim();
+      }
+      items.push({ degree, institution, year });
+    } else {
+      for (const line of lines) {
+        items.push({ degree: line, institution: '', year: '' });
+      }
+    }
+  }
+  return items;
+};
 
 const parseProjects = (text = '', fallbackSkills = []) => {
   const rawLines = text.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -322,8 +343,6 @@ ${certSection ? `\\section*{Certifications \\& Achievements}\n\\begin{itemize}\n
 
 class ApiService {
   async generateResume(jobDescription, personalDetails, customGeminiKey = '') {
-    let fallbackNote = '';
-
     if (API_BASE_URL) {
       try {
         const res = await axios.post(`${API_BASE_URL}/generate-resume`, {
@@ -353,8 +372,12 @@ class ApiService {
             },
           }
         );
-        const text = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        const parsed = JSON.parse(text);
+        const rawText = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const cleanJson = rawText
+          .trim()
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/, '');
+        const parsed = JSON.parse(cleanJson);
         if (!parsed.certifications && personalDetails.certifications) {
           parsed.certifications = parseCertifications(personalDetails.certifications);
         }
@@ -362,16 +385,28 @@ class ApiService {
           ...parsed,
           ats_analysis: {
             ...analyzeAts(jobDescription, parsed, personalDetails),
-            source: 'Gemini 2.5 Flash',
+            source: 'Gemini Cloud AI',
           },
         };
       } catch (err) {
         const status = err?.response?.status;
-        fallbackNote = `Gemini API key could not be used (${status ? `HTTP ${status}` : 'network error'}); used free local ATS engine instead.`;
+        if (status === 401 || status === 403) {
+          throw new Error(
+            `Invalid or unauthorized Gemini API key (HTTP ${status}). Verify your key or click "Switch to 100% Local Free Mode" below.`
+          );
+        }
+        if (status === 429) {
+          throw new Error(
+            'Gemini API rate limit reached (HTTP 429). Wait a moment or click "Switch to 100% Local Free Mode" below.'
+          );
+        }
+        throw new Error(
+          `Gemini Cloud AI request failed${status ? ` (HTTP ${status})` : ''}. Clear the key or click "Switch to 100% Local Free Mode" below.`
+        );
       }
     }
 
-    const jdKeywords = extractKeywords(jobDescription, 12);
+    const jdKeywords = extractKeywords(jobDescription, 14);
     const rawSkills = parseSkills(personalDetails.skills || '');
     const skills = rawSkills.length ? rawSkills : ['Communication', 'Problem Solving'];
     const experience = parseExperience(personalDetails.experience);
@@ -391,7 +426,7 @@ class ApiService {
 
     const generated = {
       summary,
-      skills: skills.slice(0, 35),
+      skills,
       experience,
       education,
       projects,
@@ -403,7 +438,6 @@ class ApiService {
       ats_analysis: {
         ...analyzeAts(jobDescription, generated, personalDetails),
         source: 'ATS Smart Engine (Free Mode)',
-        ...(fallbackNote ? { note: fallbackNote } : {}),
       },
     };
   }

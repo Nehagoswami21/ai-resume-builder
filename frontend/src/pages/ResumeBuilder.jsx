@@ -74,7 +74,10 @@ const ResumeBuilder = () => {
 
   useEffect(() => {
     localStorage.setItem('resullme_save_enabled', String(saveLocally));
-    if (!saveLocally) {
+    const hasContent =
+      Boolean(jobDescription.trim()) ||
+      Object.values(personalDetails).some((v) => Boolean(String(v || '').trim()));
+    if (!saveLocally || !hasContent) {
       localStorage.removeItem('resullme_personal');
       localStorage.removeItem('resullme_jd');
       return;
@@ -96,22 +99,28 @@ const ResumeBuilder = () => {
     setError('');
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (overrideKey) => {
     if (!personalDetails.name || !personalDetails.email || !personalDetails.phone || !jobDescription) {
       setError('Please fill in Full Name, Email, Phone, and Job Description (*).');
       return;
     }
 
+    const activeKey = typeof overrideKey === 'string' ? overrideKey : geminiKey;
     setIsLoading(true);
     setError('');
     try {
-      const data = await ApiService.generateResume(jobDescription, personalDetails, geminiKey);
+      const data = await ApiService.generateResume(jobDescription, personalDetails, activeKey);
       setResumeData(data);
     } catch (err) {
       setError(err.message);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSwitchFreeMode = async () => {
+    setGeminiKey('');
+    await handleGenerate('');
   };
 
   return (
@@ -132,15 +141,15 @@ const ResumeBuilder = () => {
                   ATS Keyword Scoring • Smart Tailoring • LaTeX &amp; PDF Export
                 </p>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                     geminiKey.trim()
                       ? 'border-sky-400/35 bg-sky-500/10 text-sky-300'
                       : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300'
                   }`}
                 >
                   {geminiKey.trim()
-                    ? 'Gemini Header Mode (Key Not Saved)'
-                    : '100% On-Device Private'}
+                    ? 'Gemini Cloud AI — sends text over HTTPS to Google API'
+                    : '100% Local Free Mode — data stays in browser'}
                 </span>
               </div>
             </div>
@@ -154,7 +163,7 @@ const ResumeBuilder = () => {
                 onChange={(e) => setSaveLocally(e.target.checked)}
                 className="accent-sky-400 h-3.5 w-3.5"
               />
-              <span>Save Draft</span>
+              <span>Save draft locally</span>
             </label>
             <span className="text-[11px] font-medium text-slate-400 mr-1">Presets:</span>
             {Object.keys(PRESETS).map((label) => (
@@ -180,7 +189,7 @@ const ResumeBuilder = () => {
               }}
               className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition"
             >
-              Clear &amp; Wipe
+              Clear &amp; Wipe Storage
             </button>
           </div>
         </header>
@@ -198,7 +207,8 @@ const ResumeBuilder = () => {
               setTemplateStyle={setTemplateStyle}
               geminiKey={geminiKey}
               setGeminiKey={setGeminiKey}
-              onGenerate={handleGenerate}
+              onGenerate={() => handleGenerate()}
+              onSwitchFreeMode={handleSwitchFreeMode}
               isLoading={isLoading}
               error={error}
             />

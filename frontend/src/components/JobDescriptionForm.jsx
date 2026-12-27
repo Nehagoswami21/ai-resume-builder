@@ -10,6 +10,7 @@ const JobDescriptionForm = ({
   geminiKey,
   setGeminiKey,
   onGenerate,
+  onSwitchFreeMode,
   isLoading,
   error,
 }) => {
@@ -76,9 +77,18 @@ const JobDescriptionForm = ({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-200"
+          className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-200 space-y-2"
         >
-          {error}
+          <p>{error}</p>
+          {error.includes('Gemini') && onSwitchFreeMode && (
+            <button
+              type="button"
+              onClick={onSwitchFreeMode}
+              className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25 transition"
+            >
+              Switch to 100% Local Free Mode
+            </button>
+          )}
         </div>
       )}
 

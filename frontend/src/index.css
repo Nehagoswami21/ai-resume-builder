@@ -47,11 +47,14 @@ pre::-webkit-scrollbar-thumb {
 
 @media print {
   @page {
-    margin: 0.5in;
+    size: A4;
+    margin: 12mm;
   }
   html, body {
     background: #ffffff !important;
     color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .spatial-bg,
   .spatial-glass {
@@ -61,6 +64,7 @@ pre::-webkit-scrollbar-thumb {
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    min-height: auto !important;
   }
   .no-print {
     display: none !important;
@@ -68,9 +72,19 @@ pre::-webkit-scrollbar-thumb {
   .print-sheet {
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     max-height: none !important;
     overflow: visible !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+  .print-sheet h1 {
+    font-size: 18px !important;
+  }
+  .print-sheet section {
+    margin-bottom: 8px !important;
+    break-inside: avoid;
   }
 }

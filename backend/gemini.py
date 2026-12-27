@@ -254,7 +254,7 @@ class GeminiResumeGenerator:
 
         return {
             "summary": summary,
-            "skills": skills_sorted[:35],
+            "skills": skills_sorted,
             "experience": experience,
             "education": education,
             "projects": projects,
