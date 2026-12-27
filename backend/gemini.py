@@ -201,7 +201,7 @@ class GeminiResumeGenerator:
     def _call_gemini_rest(self, prompt: str, api_key: str) -> dict:
         last_error = None
         for model in GEMINI_MODELS:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             payload = {
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {
@@ -210,7 +210,12 @@ class GeminiResumeGenerator:
                 },
             }
             try:
-                resp = requests.post(url, json=payload, timeout=25)
+                resp = requests.post(
+                    url,
+                    json=payload,
+                    headers={"x-goog-api-key": api_key},
+                    timeout=25,
+                )
                 if resp.status_code == 200:
                     body = resp.json()
                     text = body["candidates"][0]["content"]["parts"][0]["text"]
@@ -249,7 +254,7 @@ class GeminiResumeGenerator:
 
         return {
             "summary": summary,
-            "skills": skills_sorted[:14],
+            "skills": skills_sorted[:35],
             "experience": experience,
             "education": education,
             "projects": projects,

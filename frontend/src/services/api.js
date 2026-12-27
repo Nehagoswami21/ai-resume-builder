@@ -338,14 +338,26 @@ class ApiService {
 
     if (customGeminiKey && !customGeminiKey.startsWith('your_')) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${customGeminiKey.trim()}`;
-        const prompt = `Return ONLY valid JSON with keys summary, skills (array), experience (array of {title, company, duration, description[]}), education (array of {degree, institution, year}), projects (array of {name, description, technologies[]}) tailored to:\nJD:\n${jobDescription}\nCandidate:\n${JSON.stringify(personalDetails)}`;
-        const resp = await axios.post(url, {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-        });
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+        const prompt = `Return ONLY valid JSON with keys summary, skills (array), experience (array of {title, company, duration, description[]}), education (array of {degree, institution, year}), projects (array of {name, description, technologies[]}), certifications (array) tailored to:\nJD:\n${jobDescription}\nCandidate:\n${JSON.stringify(personalDetails)}`;
+        const resp = await axios.post(
+          url,
+          {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
+          },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': customGeminiKey.trim(),
+            },
+          }
+        );
         const text = resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         const parsed = JSON.parse(text);
+        if (!parsed.certifications && personalDetails.certifications) {
+          parsed.certifications = parseCertifications(personalDetails.certifications);
+        }
         return {
           ...parsed,
           ats_analysis: {
@@ -379,7 +391,7 @@ class ApiService {
 
     const generated = {
       summary,
-      skills: skills.slice(0, 22),
+      skills: skills.slice(0, 35),
       experience,
       education,
       projects,
