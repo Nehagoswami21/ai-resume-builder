@@ -2,7 +2,7 @@ import React from 'react';
 
 const inputCls =
   'w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20';
-const labelCls = 'block text-xs font-semibold text-slate-300 mb-1.5';
+const labelCls = 'block text-xs font-semibold text-slate-300 mb-1';
 
 const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
   const handleChange = (field, value) => {
@@ -13,7 +13,7 @@ const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
   };
 
   return (
-    <div className="spatial-glass rounded-2xl p-5 space-y-4">
+    <div className="spatial-glass rounded-2xl p-5 space-y-3.5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-white">Candidate Profile</h2>
         <span className="text-[11px] text-slate-400">* Required</span>
@@ -78,9 +78,9 @@ const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
         <textarea
           value={personalDetails.experience}
           onChange={(e) => handleChange('experience', e.target.value)}
-          rows={4}
+          rows={3}
           className={inputCls}
-          placeholder={'Role Title | Company | Duration\n- Achievement 1\n- Achievement 2'}
+          placeholder={'Role Title | Company | Duration\n- Achievement 1'}
         />
       </div>
 
@@ -95,7 +95,7 @@ const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className={labelCls}>Education</label>
           <textarea
@@ -111,9 +111,9 @@ const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
           <textarea
             value={personalDetails.projects}
             onChange={(e) => handleChange('projects', e.target.value)}
-            rows={3}
+            rows={2}
             className={inputCls}
-            placeholder="Project Name | Impact description | Tech1, Tech2"
+            placeholder="Project | Impact | Tech"
           />
         </div>
       </div>

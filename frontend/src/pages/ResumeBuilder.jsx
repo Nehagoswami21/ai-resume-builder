@@ -148,12 +148,6 @@ const ResumeBuilder = () => {
           </div>
         </header>
 
-        {error && (
-          <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs font-medium text-rose-200 no-print">
-            {error}
-          </div>
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-6 space-y-5 no-print">
             <PersonalDetailsForm
@@ -169,10 +163,11 @@ const ResumeBuilder = () => {
               setGeminiKey={setGeminiKey}
               onGenerate={handleGenerate}
               isLoading={isLoading}
+              error={error}
             />
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-6 lg:sticky lg:top-5">
             <ResumePreview
               resumeData={resumeData}
               personalDetails={personalDetails}

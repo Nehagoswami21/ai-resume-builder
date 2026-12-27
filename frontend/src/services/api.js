@@ -10,17 +10,86 @@ const KNOWN_TERMS = [
   'Microservices', 'Tailwind CSS', 'Machine Learning', 'Deep Learning',
   'NLP', 'LLM', 'Gemini', 'RAG', 'Pandas', 'NumPy', 'PyTorch',
   'Power BI', 'Tableau', 'Excel', 'Agile', 'Testing', 'Linux', 'LaTeX',
+  'SEO', 'HubSpot', 'Copywriting', 'Campaign Analytics', 'Go-to-Market',
+  'Product Marketing', 'Figma', 'Salesforce', 'Google Analytics',
 ];
 
+const STOPWORDS = new Set([
+  'about', 'above', 'across', 'after', 'against', 'along', 'also', 'among',
+  'and', 'any', 'are', 'around', 'because', 'been', 'before', 'being',
+  'between', 'both', 'build', 'building', 'but', 'can', 'company', 'could',
+  'create', 'design', 'develop', 'does', 'each', 'experience', 'for', 'from',
+  'good', 'great', 'have', 'having', 'help', 'here', 'high', 'including',
+  'into', 'job', 'just', 'knowledge', 'like', 'looking', 'make', 'more',
+  'most', 'must', 'need', 'new', 'not', 'our', 'out', 'over', 'own', 'part',
+  'people', 'per', 'position', 'preferred', 'product', 'products', 'required',
+  'requirements', 'responsibilities', 'role', 'seeking', 'should', 'skills',
+  'solutions', 'strong', 'support', 'team', 'teams', 'that', 'the', 'their',
+  'them', 'then', 'there', 'these', 'they', 'this', 'those', 'through',
+  'time', 'tools', 'under', 'using', 'very', 'want', 'well', 'what', 'when',
+  'where', 'which', 'while', 'who', 'will', 'with', 'within', 'work',
+  'working', 'would', 'years', 'you', 'your', 'proficient', 'experienced',
+  'fluent', 'able', 'ability', 'ensure', 'driven',
+]);
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const containsTerm = (corpus, term) => {
+  const regex = new RegExp(`(^|[^a-z0-9])${escapeRegex(term.toLowerCase())}([^a-z0-9]|$)`, 'i');
+  return regex.test(corpus);
+};
+
 const extractKeywords = (jobDescription = '', limit = 14) => {
-  const lower = jobDescription.toLowerCase();
-  const matched = [];
+  const found = [];
+  const seen = new Set();
+
   for (const term of KNOWN_TERMS) {
-    if (lower.includes(term.toLowerCase())) {
-      matched.push(term);
+    if (containsTerm(jobDescription, term)) {
+      const lower = term.toLowerCase();
+      if (!seen.has(lower)) {
+        seen.add(lower);
+        found.push(term);
+      }
     }
   }
-  return matched.slice(0, limit);
+
+  // Dynamic fallback & domain token extraction (works for non-tech roles too)
+  const rawTokens = (jobDescription.match(/[A-Za-z][A-Za-z0-9+.#/-]{2,}/g) || []);
+  const freq = {};
+  for (const raw of rawTokens) {
+    const clean = raw.replace(/^[.,;:()[\]]+|[.,;:()[\]]+$/g, '');
+    const lower = clean.toLowerCase();
+    if (clean.length < 3 || STOPWORDS.has(lower) || seen.has(lower)) continue;
+    // Skip if already covered as a word inside an extracted multi-word KNOWN_TERM
+    const coveredByMulti = Array.from(seen).some((k) => k.includes(' ') && k.includes(lower));
+    if (coveredByMulti) continue;
+    freq[clean] = (freq[clean] || 0) + 1;
+  }
+
+  const sortedExtra = Object.entries(freq)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([word]) => (/^[A-Z0-9-]+$/.test(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)));
+
+  for (const word of sortedExtra) {
+    if (found.length >= limit) break;
+    const lower = word.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      found.push(word);
+    }
+  }
+
+  return found.slice(0, limit);
+};
+
+const extractTargetRole = (jobDescription = '', fallbackRole = 'Software Developer') => {
+  const match = jobDescription.match(
+    /(?:looking for|seeking|hiring)(?:\s+an?|\s+the)?\s+([A-Z][A-Za-z0-9/& -]{2,42}?)(?:\s+(?:with|who|to|proficient|experienced|fluent|in|for|at|,|\.|$))/i
+  );
+  if (match?.[1]) {
+    return match[1].trim();
+  }
+  return fallbackRole;
 };
 
 const parseExperience = (text = '') => {
@@ -28,31 +97,38 @@ const parseExperience = (text = '') => {
   if (!blocks.length) {
     return [
       {
-        title: 'Software Developer',
-        company: 'Product & Web Engineering',
+        title: 'Relevant Experience',
+        company: 'Candidate Background',
         duration: 'Recent',
         description: [
-          'Architected and shipped full-stack features with focus on performance and clean APIs.',
-          'Collaborated across design and backend teams to reduce latency and improve reliability.',
+          'Applied technical and analytical skills to deliver reliable project outcomes.',
+          'Collaborated across stakeholders to streamline workflows and documentation.',
         ],
       },
     ];
   }
   return blocks.map((block) => {
     const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    const [title = 'Engineer', company = 'Technology Organization', duration = 'Present'] =
-      (lines[0] || '').split('|').map((p) => p.trim());
-    const bullets = lines
-      .slice(1)
-      .map((l) => l.replace(/^[-•*]\s*/, '').trim())
-      .filter(Boolean);
+    const first = lines[0] || '';
+    if (first.includes('|')) {
+      const [title = 'Specialist', company = 'Organization', duration = 'Present'] = first
+        .split('|')
+        .map((p) => p.trim());
+      const bullets = lines.slice(1).map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+      return {
+        title,
+        company,
+        duration,
+        description: bullets.length ? bullets : [`Delivered measurable outcomes as ${title} at ${company}.`],
+      };
+    }
     return {
-      title,
-      company,
-      duration,
-      description: bullets.length
-        ? bullets
-        : [`Delivered scalable solutions as ${title} at ${company}.`],
+      title: first.length > 60 ? `${first.slice(0, 57)}...` : first,
+      company: '',
+      duration: '',
+      description: lines.length > 1
+        ? lines.slice(1).map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean)
+        : [first],
     };
   });
 };
@@ -63,10 +139,12 @@ const parseEducation = (text = '') =>
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      const [degree = line, institution = 'University', year = ''] = line
-        .split('|')
-        .map((p) => p.trim());
-      return { degree, institution, year };
+      const parts = line.split('|').map((p) => p.trim());
+      return {
+        degree: parts[0] || line,
+        institution: parts[1] || '',
+        year: parts[2] || '',
+      };
     });
 
 const parseProjects = (text = '', fallbackSkills = []) =>
@@ -75,7 +153,7 @@ const parseProjects = (text = '', fallbackSkills = []) =>
     .map((l) => l.trim())
     .filter(Boolean)
     .map((line) => {
-      const [name = line, description = `Built and deployed ${line}.`, techRaw = ''] = line
+      const [name = line, description = `Built and delivered ${line}.`, techRaw = ''] = line
         .split('|')
         .map((p) => p.trim());
       const technologies = techRaw
@@ -92,15 +170,14 @@ export const analyzeAts = (jobDescription, resumeData, personalDetails) => {
     personalDetails.skills,
     personalDetails.experience,
     personalDetails.projects,
-  ]
-    .join(' ')
-    .toLowerCase();
+    personalDetails.education,
+  ].join(' ');
 
-  const matched = jdKeywords.filter((k) => corpus.includes(k.toLowerCase()));
-  const missing = jdKeywords.filter((k) => !corpus.includes(k.toLowerCase()));
+  const matched = jdKeywords.filter((k) => containsTerm(corpus, k));
+  const missing = jdKeywords.filter((k) => !containsTerm(corpus, k));
   const score = jdKeywords.length
-    ? Math.min(98, Math.max(56, Math.round(54 + (matched.length / jdKeywords.length) * 44)))
-    : 84;
+    ? Math.min(98, Math.max(15, Math.round(18 + (matched.length / jdKeywords.length) * 79)))
+    : 75;
 
   return {
     score,
@@ -122,14 +199,14 @@ export const buildLatexSource = (resumeData, personalDetails) => {
   const expSection = (resumeData.experience || [])
     .map(
       (e) =>
-        `\\subsection{${tex(e.title)} -- ${tex(e.company)}}\n\\textit{${tex(e.duration)}}\n\\begin{itemize}\n` +
+        `\\subsection{${tex(e.title)}${e.company ? ` -- ${tex(e.company)}` : ''}}\n${e.duration ? `\\textit{${tex(e.duration)}}\n` : ''}\\begin{itemize}\n` +
         (e.description || []).map((d) => `  \\item ${tex(d)}`).join('\n') +
         `\n\\end{itemize}`
     )
     .join('\n\n');
 
   const eduSection = (resumeData.education || [])
-    .map((ed) => `\\subsection{${tex(ed.degree)}}\n${tex(ed.institution)} -- ${tex(ed.year)}`)
+    .map((ed) => `\\subsection{${tex(ed.degree)}}\n${tex(ed.institution)}${ed.year ? ` -- ${tex(ed.year)}` : ''}`)
     .join('\n');
 
   const projSection = (resumeData.projects || [])
@@ -162,6 +239,8 @@ ${projSection ? `\\section*{Projects}\n${projSection}` : ''}
 
 class ApiService {
   async generateResume(jobDescription, personalDetails, customGeminiKey = '') {
+    let fallbackNote = '';
+
     if (API_BASE_URL) {
       try {
         const res = await axios.post(`${API_BASE_URL}/generate-resume`, {
@@ -170,7 +249,7 @@ class ApiService {
         });
         return res.data;
       } catch (_) {
-        // Fall through to free browser/Gemini mode cleanly
+        // Fall through cleanly
       }
     }
 
@@ -191,8 +270,9 @@ class ApiService {
             source: 'Gemini 2.5 Flash',
           },
         };
-      } catch (_) {
-        // Fall back to deterministic free ATS engine below
+      } catch (err) {
+        const status = err?.response?.status;
+        fallbackNote = `Gemini API key could not be used (${status ? `HTTP ${status}` : 'network error'}); used free local ATS engine instead.`;
       }
     }
 
@@ -201,15 +281,24 @@ class ApiService {
       .split(/[,;\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const skills = rawSkills.length ? rawSkills : jdKeywords.slice(0, 8);
+    const skills = rawSkills.length ? rawSkills : ['Communication', 'Problem Solving'];
     const experience = parseExperience(personalDetails.experience);
     const education = parseEducation(personalDetails.education);
     const projects = parseProjects(personalDetails.projects, skills);
-    const focus = (skills.slice(0, 4).length ? skills.slice(0, 4) : jdKeywords.slice(0, 4)).join(', ');
-    const roleTitle = experience[0]?.title || 'Software Engineer';
+
+    const targetRole = extractTargetRole(jobDescription, experience[0]?.title || 'Candidate');
+    const matchedCore = jdKeywords.filter((k) =>
+      containsTerm(`${skills.join(' ')} ${personalDetails.experience || ''} ${personalDetails.projects || ''}`, k)
+    );
+    const focus = (matchedCore.length ? matchedCore.slice(0, 4) : skills.slice(0, 4)).join(', ');
+    const targetGapHint = jdKeywords.filter((k) => !matchedCore.includes(k)).slice(0, 3).join(', ');
+
+    const summary = matchedCore.length
+      ? `Results-oriented candidate targeting ${targetRole}, bringing verified experience in ${focus}. Proven track record delivering scalable outcomes aligned with core role requirements.`
+      : `Adaptable professional targeting ${targetRole} with background in ${focus}. Looking to apply structured execution and domain strengths toward key role objectives${targetGapHint ? ` (${targetGapHint})` : ''}.`;
 
     const generated = {
-      summary: `Results-oriented ${roleTitle} specializing in ${focus}. Proven experience designing scalable systems, optimizing user workflows, and shipping reliable software aligned with core role requirements.`,
+      summary,
       skills: skills.slice(0, 14),
       experience,
       education,
@@ -221,6 +310,7 @@ class ApiService {
       ats_analysis: {
         ...analyzeAts(jobDescription, generated, personalDetails),
         source: 'ATS Smart Engine (Free Mode)',
+        ...(fallbackNote ? { note: fallbackNote } : {}),
       },
     };
   }

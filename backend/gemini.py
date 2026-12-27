@@ -83,15 +83,18 @@ def analyze_ats_match(job_description: str, resume_payload: dict, raw_details: d
         corpus_parts.append(proj.get("description", ""))
         corpus_parts.extend(proj.get("technologies", []))
 
-    corpus = " ".join(str(p) for p in corpus_parts).lower()
-    matched = [kw for kw in jd_keywords if kw.lower() in corpus]
-    missing = [kw for kw in jd_keywords if kw.lower() not in corpus]
+    corpus = " ".join(str(p) for p in corpus_parts)
+    contains_kw = lambda kw: bool(
+        re.search(r"(?<![a-z0-9])" + re.escape(kw.lower()) + r"(?![a-z0-9])", corpus, flags=re.IGNORECASE)
+    )
+    matched = [kw for kw in jd_keywords if contains_kw(kw)]
+    missing = [kw for kw in jd_keywords if not contains_kw(kw)]
 
     if not jd_keywords:
-        score = 82
+        score = 75
     else:
         ratio = len(matched) / len(jd_keywords)
-        score = min(98, max(54, int(round(52 + ratio * 44))))
+        score = min(98, max(15, int(round(18 + ratio * 79))))
 
     return {
         "score": score,

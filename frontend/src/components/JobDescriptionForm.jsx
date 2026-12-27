@@ -11,9 +11,10 @@ const JobDescriptionForm = ({
   setGeminiKey,
   onGenerate,
   isLoading,
+  error,
 }) => {
   return (
-    <div className="spatial-glass rounded-2xl p-5 space-y-4">
+    <div className="spatial-glass rounded-2xl p-5 space-y-3.5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-white">Target Role &amp; JD</h2>
         <span className="rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
@@ -47,14 +48,14 @@ const JobDescriptionForm = ({
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
           Paste Job Description *
         </label>
         <textarea
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
-          rows={9}
-          className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20"
+          rows={5}
+          className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20"
           placeholder="Paste the complete job description to extract keywords and tailor bullets..."
         />
       </div>
@@ -71,6 +72,15 @@ const JobDescriptionForm = ({
           placeholder="AIza... (optional)"
         />
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-200"
+        >
+          {error}
+        </div>
+      )}
 
       <button
         type="button"
