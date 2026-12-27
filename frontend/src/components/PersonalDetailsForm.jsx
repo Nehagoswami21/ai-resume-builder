@@ -1,132 +1,119 @@
 import React from 'react';
 
+const inputCls =
+  'w-full rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2 text-sm text-white placeholder-slate-400 outline-none transition focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/20';
+const labelCls = 'block text-xs font-semibold text-slate-300 mb-1.5';
+
 const PersonalDetailsForm = ({ personalDetails, setPersonalDetails }) => {
   const handleChange = (field, value) => {
-    setPersonalDetails(prev => ({
+    setPersonalDetails((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <h2 className="text-xl font-bold mb-4 text-gray-800">Personal Details</h2>
-      
-      <div className="space-y-4">
+    <div className="spatial-glass rounded-2xl p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold text-white">Candidate Profile</h2>
+        <span className="text-[11px] text-slate-400">* Required</span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Full Name *
-          </label>
+          <label className={labelCls}>Full Name *</label>
           <input
             type="text"
             value={personalDetails.name}
             onChange={(e) => handleChange('name', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="John Doe"
+            className={inputCls}
+            placeholder="Neha Goswami"
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Email *
-          </label>
+          <label className={labelCls}>Email *</label>
           <input
             type="email"
             value={personalDetails.email}
             onChange={(e) => handleChange('email', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="john@example.com"
+            className={inputCls}
+            placeholder="neha@example.com"
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Phone *
-          </label>
+          <label className={labelCls}>Phone *</label>
           <input
             type="tel"
             value={personalDetails.phone}
             onChange={(e) => handleChange('phone', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="+1-234-567-8900"
+            className={inputCls}
+            placeholder="+91-98765-43210"
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Location
-          </label>
+          <label className={labelCls}>Location</label>
           <input
             type="text"
             value={personalDetails.location}
             onChange={(e) => handleChange('location', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="City, State"
+            className={inputCls}
+            placeholder="Pune, India"
           />
         </div>
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            LinkedIn
-          </label>
-          <input
-            type="text"
-            value={personalDetails.linkedin}
-            onChange={(e) => handleChange('linkedin', e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="linkedin.com/in/johndoe"
-          />
-        </div>
+      <div>
+        <label className={labelCls}>LinkedIn / GitHub</label>
+        <input
+          type="text"
+          value={personalDetails.linkedin}
+          onChange={(e) => handleChange('linkedin', e.target.value)}
+          className={inputCls}
+          placeholder="linkedin.com/in/nehagoswami21"
+        />
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Experience
-          </label>
-          <textarea
-            value={personalDetails.experience}
-            onChange={(e) => handleChange('experience', e.target.value)}
-            rows={4}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Job Title | Company | Duration&#10;Key achievements..."
-          />
-        </div>
+      <div>
+        <label className={labelCls}>Work Experience</label>
+        <textarea
+          value={personalDetails.experience}
+          onChange={(e) => handleChange('experience', e.target.value)}
+          rows={4}
+          className={inputCls}
+          placeholder={'Role Title | Company | Duration\n- Achievement 1\n- Achievement 2'}
+        />
+      </div>
 
+      <div>
+        <label className={labelCls}>Technical Skills</label>
+        <textarea
+          value={personalDetails.skills}
+          onChange={(e) => handleChange('skills', e.target.value)}
+          rows={2}
+          className={inputCls}
+          placeholder="Python, React, FastAPI, PostgreSQL, Docker..."
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Education
-          </label>
+          <label className={labelCls}>Education</label>
           <textarea
             value={personalDetails.education}
             onChange={(e) => handleChange('education', e.target.value)}
-            rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            rows={2}
+            className={inputCls}
             placeholder="Degree | University | Year"
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Skills
-          </label>
-          <textarea
-            value={personalDetails.skills}
-            onChange={(e) => handleChange('skills', e.target.value)}
-            rows={2}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Python, JavaScript, React..."
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Projects
-          </label>
+          <label className={labelCls}>Projects</label>
           <textarea
             value={personalDetails.projects}
             onChange={(e) => handleChange('projects', e.target.value)}
-            rows={4}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Project Name | Description | Technologies"
+            rows={3}
+            className={inputCls}
+            placeholder="Project Name | Impact description | Tech1, Tech2"
           />
         </div>
       </div>

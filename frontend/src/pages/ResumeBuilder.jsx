@@ -4,6 +4,41 @@ import JobDescriptionForm from '../components/JobDescriptionForm';
 import ResumePreview from '../components/ResumePreview';
 import ApiService from '../services/api';
 
+const PRESETS = {
+  'Full-Stack Engineer': {
+    details: {
+      name: 'Neha Goswami',
+      email: 'neha.goswami@example.com',
+      phone: '+91-98765-43210',
+      location: 'Pune, India',
+      linkedin: 'linkedin.com/in/nehagoswami21',
+      experience:
+        'Full-Stack Software Engineer | TechNova Labs | 2024 - Present\n- Built React and FastAPI microservices serving 25K+ monthly users.\n- Reduced API latency by 38% using PostgreSQL indexing and Redis caching.',
+      education: 'B.Tech in Computer Science | Savitribai Phule Pune University | 2024',
+      skills: 'Python, FastAPI, React, TypeScript, PostgreSQL, Docker, Tailwind CSS, Git',
+      projects:
+        'CogniSuite AI Studio | Multi-tool workspace integrating Gemini API | React, FastAPI, Gemini\nSupport Portal | Ticket triage dashboard with AI draft replies | React, SQLAlchemy',
+    },
+    jd: 'Seeking a Full-Stack Software Engineer proficient in Python, React, TypeScript, FastAPI, PostgreSQL, Docker, and REST APIs to build scalable web applications and CI/CD workflows.',
+  },
+  'AI / ML Engineer': {
+    details: {
+      name: 'Aarav Sharma',
+      email: 'aarav.sharma@example.com',
+      phone: '+91-98111-22334',
+      location: 'Bengaluru, India',
+      linkedin: 'linkedin.com/in/aarav-ml',
+      experience:
+        'AI Engineer | NeuralCraft Systems | 2023 - Present\n- Designed RAG pipelines using Python, embeddings, and Gemini LLMs cutting support triage time by 52%.\n- Deployed FastAPI inference microservices with automated JSON evaluations.',
+      education: 'B.E. in AI & Data Science | BMS College | 2023',
+      skills: 'Python, LLM, Gemini, RAG, FastAPI, PyTorch, Pandas, Docker, SQL',
+      projects:
+        'ResuLLMe ATS Engine | Automated resume tailoring pipeline with PDF/LaTeX export | Python, Gemini',
+    },
+    jd: 'Looking for an AI/ML Engineer experienced with Python, LLM orchestration, RAG pipelines, Gemini API, FastAPI microservices, and Docker.',
+  },
+};
+
 const ResumeBuilder = () => {
   const [personalDetails, setPersonalDetails] = useState({
     name: '',
@@ -14,31 +49,34 @@ const ResumeBuilder = () => {
     experience: '',
     education: '',
     skills: '',
-    projects: ''
+    projects: '',
   });
-
   const [jobDescription, setJobDescription] = useState('');
+  const [templateStyle, setTemplateStyle] = useState('Modern Executive');
+  const [geminiKey, setGeminiKey] = useState('');
   const [resumeData, setResumeData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+
+  const applyPreset = (label) => {
+    const preset = PRESETS[label];
+    if (!preset) return;
+    setPersonalDetails(preset.details);
+    setJobDescription(preset.jd);
+    setError('');
+  };
 
   const handleGenerate = async () => {
-    // Validate required fields
     if (!personalDetails.name || !personalDetails.email || !personalDetails.phone || !jobDescription) {
-      setError('Please fill in all required fields (marked with *)');
+      setError('Please fill in Full Name, Email, Phone, and Job Description (*).');
       return;
     }
 
     setIsLoading(true);
     setError('');
-    setSuccess('');
-
     try {
-      const data = await ApiService.generateResume(jobDescription, personalDetails);
+      const data = await ApiService.generateResume(jobDescription, personalDetails, geminiKey);
       setResumeData(data);
-      setSuccess('Resume generated successfully!');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -46,88 +84,74 @@ const ResumeBuilder = () => {
     }
   };
 
-  const handleDownload = async () => {
-    if (!resumeData) return;
-
-    setIsDownloading(true);
-    setError('');
-
-    try {
-      await ApiService.downloadPDF(resumeData, personalDetails);
-      setSuccess('PDF downloaded successfully!');
-    } catch (err) {
-      setError('PDF generation failed. Note: PDF generation requires LaTeX installation on the backend.');
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
-      <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <h1 className="text-3xl font-bold text-gray-900">
-            📄 ResuLLMe - AI Resume Builder
-          </h1>
-          <p className="text-gray-600 mt-1">Generate ATS-optimized resumes using AI</p>
-        </div>
-      </header>
+    <div className="spatial-bg min-h-screen text-slate-100 px-4 sm:px-6 py-5">
+      <div className="max-w-7xl mx-auto space-y-5">
+        {/* Top Floating Glass Bar */}
+        <header className="spatial-glass rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 text-xs font-extrabold text-white border border-white/30 shadow-[0_0_18px_rgba(56,189,248,0.65)]">
+              AI
+            </span>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white">
+                ResuLLMe — AI Resume Studio
+              </h1>
+              <p className="text-xs text-slate-400">
+                ATS Keyword Scoring • Smart Tailoring • LaTeX &amp; PDF Export
+              </p>
+            </div>
+          </div>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Alert Messages */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-slate-400 mr-1">Demo Presets:</span>
+            {Object.keys(PRESETS).map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => applyPreset(label)}
+                className="rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-sky-300 hover:border-sky-400/50 hover:bg-sky-500/15 transition"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </header>
+
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+          <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs font-medium text-rose-200 no-print">
             {error}
           </div>
         )}
-        
-        {success && (
-          <div className="mb-6 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-md">
-            {success}
-          </div>
-        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Personal Details */}
-          <div className="lg:col-span-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6 space-y-5 no-print">
             <PersonalDetailsForm
               personalDetails={personalDetails}
               setPersonalDetails={setPersonalDetails}
             />
-          </div>
-
-          {/* Middle Column - Job Description */}
-          <div className="lg:col-span-1">
             <JobDescriptionForm
               jobDescription={jobDescription}
               setJobDescription={setJobDescription}
+              templateStyle={templateStyle}
+              setTemplateStyle={setTemplateStyle}
+              geminiKey={geminiKey}
+              setGeminiKey={setGeminiKey}
               onGenerate={handleGenerate}
               isLoading={isLoading}
             />
           </div>
 
-          {/* Right Column - Resume Preview */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-6">
             <ResumePreview
               resumeData={resumeData}
               personalDetails={personalDetails}
-              onDownload={handleDownload}
-              isDownloading={isDownloading}
+              templateStyle={templateStyle}
+              onDownloadLatex={() => ApiService.downloadLatex(resumeData, personalDetails)}
             />
           </div>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <p className="text-center text-gray-500 text-sm">
-            ResuLLMe - AI-Powered Resume Builder
-          </p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 };
